@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "pluto-torch-reconstruction"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2", "torch>=2.5"]
+[project.optional-dependencies]
+explain = ["Pillow>=10", "imageio-ffmpeg==0.6.0"]
+dev = ["pytest", "pefile", "capstone"]
+monitor = ["tensorboard>=2"]
+oracle = ["pefile", "unicorn==2.1.4", "capstone"]
+[tool.setuptools.packages.find]
+include = ["pluto_torch*"]
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

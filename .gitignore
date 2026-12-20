@@ -1,0 +1,9 @@
+artifacts/
+*.pt
+pluto_weights.bin
+*.exe
+*.dll
+__pycache__/
+.venv/
+*.egg-info/
+.pytest_cache/
