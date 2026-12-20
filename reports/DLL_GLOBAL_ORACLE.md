@@ -1,5 +1,7 @@
 # Global features checked against original DLL execution
 
+> **Archived research report.** Paths and reproduction commands refer to the larger research checkout. This snapshot includes the inference code and selected measurements. See [what the results establish](../docs/insights.md) or [run the standalone checks](../docs/compatibility.md).
+
 All **73,656 controlled cases** produce bit-identical 292-float global vectors
 after correcting resource arithmetic. This compares **21,507,552 float32 values**
 against original v2 DLL instructions, with maximum absolute error zero. It closes
@@ -55,7 +57,7 @@ The global packer takes action/argument masks as inputs. This verifier reads the
 original masks and passes them to Python, so their copy/layout is compared while
 **mask legality is not independently verified**. Public availability bytes in the
 selected-unit fixtures are explicit; unspecified prerequisite/tech state is
-known zero. The separate [UNBURROW check](UNBURROW_SUPPORT.md) independently
+known zero. The separate UNBURROW check (`UNBURROW_SUPPORT.md`) independently
 compares one actual worker/controller predicate with the original DLL.
 
 The sweep creates **617 independent DLL instances**, bounding each fixture heap.
@@ -69,7 +71,7 @@ configuration are supplied. No invalid native memory access occurred. The sweep
 uses x87 control word `0x037f`; original game-host FPU settings remain unverified.
 Clipping-warning/stdio paths are not exercised.
 
-[Portable results](DLL_GLOBAL_ORACLE.json) retain every group count, input/output
+Portable results (`DLL_GLOBAL_ORACLE.json`) retain every group count, input/output
 stream hashes, source hashes, fixed-BW read intervals, enabled-flag coverage and
 integrity checks. Unwritten mapped BW bytes mean deliberately empty fixture state.
 This is not translation/capture of a running original StarCraft process.
@@ -84,8 +86,8 @@ remain scoreable when their run and batch metadata agree. Continuing with new
 arithmetic requires a deliberate new experiment.
 
 The real-game PPO integration result and held-out returns are recorded separately
-in [the run report](NATIVE_GLOBALS_PPO_RUN.json) and
-[fresh-process verification](NATIVE_GLOBALS_PPO_VERIFICATION.json). Short opening
+in the run report (`NATIVE_GLOBALS_PPO_RUN.json`) and
+fresh-process verification (`NATIVE_GLOBALS_PPO_VERIFICATION.json`). Short opening
 training does not establish competitive improvement.
 
 That new head-only Metal run used both corrected feature profiles and the rebuilt

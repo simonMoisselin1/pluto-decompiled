@@ -1,8 +1,10 @@
 # Original DLL unit packing and phase correction
 
+> **Archived research report.** Paths and reproduction commands refer to the larger research checkout. This snapshot includes the inference code and selected measurements. See [what the results establish](../docs/insights.md) or [run the standalone checks](../docs/compatibility.md).
+
 This retains the phase-correction proof and its recorded sources. The current
 producer also corrects resource rounding and Matrix HP extraction; its later
-[scalar report](UNIT_SCALAR_CORRECTIONS.md) rechecks all 739 fixtures at tolerance 0.
+scalar report (`UNIT_SCALAR_CORRECTIONS.md`) rechecks all 739 fixtures at tolerance 0.
 
 The actual original Pluto v2 DLL enumerator and tensor builder now execute in a
 bounded CPU emulator. Against **739 controlled legacy-memory fixtures**, the
@@ -95,7 +97,7 @@ invalid fixed-HP fixture triggered that path; the error is retained in
 HP avoids that invalid fixture. This is not coverage of every arbitrary malformed
 unit state.
 
-[Portable evidence](DLL_UNIT_ORACLE.json) links the complete per-case results and
+Portable evidence (`DLL_UNIT_ORACLE.json`) links the complete per-case results and
 BW read intervals by hash. [Spatial evidence](DLL_SPATIAL_ORACLE.md) independently
 checks 3,064 map cases and over100 million cells against the original spatial code.
 Both leave complete game-observation parity false.
@@ -125,7 +127,7 @@ Two held-out greedy opening returns declined from96/88 resources to88/72
 (**−8/−16**). This is not a claimed strength gain or diagnosis of the phase fix;
 the experiment changed action-head weights after the correction and has only two
 evaluation seeds. Original standalone weights remain unchanged and no trained
-actor was promoted for gameplay. See [saved-run verification](F32_PHASE_PPO_VERIFICATION.json).
+actor was promoted for gameplay. See saved-run verification (`F32_PHASE_PPO_VERIFICATION.json`).
 
 ## Reproduce
 

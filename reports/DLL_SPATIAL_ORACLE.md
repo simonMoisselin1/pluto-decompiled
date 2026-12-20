@@ -1,5 +1,7 @@
 # Original DLL spatial packing: controlled-memory execution proof
 
+> **Archived research report.** Paths and reproduction commands refer to the larger research checkout. This snapshot includes the inference code and selected measurements. See [what the results establish](../docs/insights.md) or [run the standalone checks](../docs/compatibility.md).
+
 The original v2 DLL function at **0x63fbb4c0** and `pack_spatial` produced **byte-identical spatial grids in all 3,064 cases**. The comparison covered 100,401,152 output cells across the uint16 spatial-bit grid and uint8 static grid, including all zero-padded cells. The complete CPU-only run took 12.47 seconds.
 
 This executes the original PE32 instructions through Unicorn 2.1.4 against explicit synthetic BW memory. It is stronger evidence for the spatial packing arithmetic than a decompiler review. It is **not** a capture from a running original StarCraft game and does not establish complete observation, model, action-interface, or full-game parity.
@@ -42,6 +44,6 @@ Run from the repository root with the verified DLL and optional oracle dependenc
   artifacts/my-spatial-details.json --output reports/my-spatial-summary.json
 ```
 
-The verifier refuses to overwrite an existing report. For another run, pass a new `--output` path. A mismatch or execution error exits unsuccessfully and preserves a report with the failing case, differing cells, hashes and executable-integrity audit. The portable [JSON summary](DLL_SPATIAL_ORACLE.json) records source hashes, group gates and aggregate runtime audits, plus a hash of the complete local report at `artifacts/dll-spatial-oracle-final.json`. The complete report retains every case and per-instance audit.
+The verifier refuses to overwrite an existing report. For another run, pass a new `--output` path. A mismatch or execution error exits unsuccessfully and preserves a report with the failing case, differing cells, hashes and executable-integrity audit. The portable JSON summary (`DLL_SPATIAL_ORACLE.json`) records source hashes, group gates and aggregate runtime audits, plus a hash of the complete local report at `artifacts/dll-spatial-oracle-final.json`. The complete report retains every case and per-instance audit.
 
 The remaining integration boundary includes obtaining identical live game inputs, extracting/filtering bullets and neutrals, maintaining controller history and episode resets, and feeding the complete original observation builder. Those require separate evidence. No training or GPU work was performed for this proof.

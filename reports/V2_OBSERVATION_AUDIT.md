@@ -1,11 +1,13 @@
 # Pluto v2 game observation and action audit
 
+> **Archived research report.** Paths and reproduction commands refer to the larger research checkout. This snapshot includes the inference code and selected measurements. See [what the results establish](../docs/insights.md) or [run the standalone checks](../docs/compatibility.md).
+
 This page retains the initial audit and subsequent implementation notes. Its
 initial worker/action gap tables are historical, not a current capability list.
-See [current status](STATUS.md), [original DLL unit execution](DLL_UNIT_ORACLE.md)
+See current status (`STATUS.md`), [original DLL unit execution](DLL_UNIT_ORACLE.md)
 and [original DLL spatial execution](DLL_SPATIAL_ORACLE.md) for current evidence.
 The [global oracle](DLL_GLOBAL_ORACLE.md) now also matches controlled global
-packing, and [UNBURROW evidence](UNBURROW_SUPPORT.md) closes one mask discrepancy.
+packing, and UNBURROW evidence (`UNBURROW_SUPPORT.md`) closes one mask discrepancy.
 Controlled packing now matches the original code; live game extraction remains
 unverified. Fixed-camera human input and construction are integrated separately.
 
