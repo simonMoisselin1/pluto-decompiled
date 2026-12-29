@@ -41,14 +41,32 @@ This produces:
 > your `libBWAPILIB`, pass `--openbw-terrain-cache /path/to/openbw-bwapi/bwapi` to
 > cache mini-tile walkability queries directly from OpenBW's `GameImpl`.
 
-## 2. Start the Pluto PyTorch inference server
+## 2. Start the inference server
+
+`openbw/serve.py` supports **two backends** with the exact same `FullPluto.so`/`.dylib`:
+
+### Option A — PyTorch FP32 (best on CUDA GPU or Apple Silicon MPS)
 
 ```sh
 python3 openbw/serve.py --weights /path/to/pluto_weights.bin --device auto
 ```
 
-Once the 342M-parameter model finishes loading, `serve.py` prints the exact
-environment variables for the module:
+### Option B — Original released `pluto_infer.exe` (best on CPU-only Linux via Wine)
+
+If you have no GPU and want tscmoo's faster INT8 CPU engine (no PyTorch required),
+point `--native-cmd` at `pluto_infer.exe` (with `pluto_weights.bin` in `--native-cwd`):
+
+```sh
+python3 openbw/serve.py \
+  --native-cmd "wine64 /path/to/pluto_infer.exe" \
+  --native-cwd /path/to/pluto-release-dir
+```
+
+`serve.py` automatically sets `BWRL_SHM=0`, strips the controller's `MSK1` footer
+before piping standard v4 requests to `pluto_infer.exe`, and spawns a fresh
+process per game so recurrent memory resets cleanly.
+
+Once ready, `serve.py` prints the exact environment variables for `FullPluto`:
 
 ```text
 [pluto-openbw] ready on 127.0.0.1:54321 (model=v2.0 md09b_1331000, device=cuda)

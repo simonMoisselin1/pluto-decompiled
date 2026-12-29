@@ -153,3 +153,64 @@ def test_serve_connection_rejects_bad_token():
         s_client.sendall(b'PTB1' + b'b' * 64)
         with pytest.raises(PermissionError):
             serve.serve_connection(s_server, session, hello, token='a' * 64)
+
+
+def test_serve_native_connection_strips_msk1_and_sets_bwrl_shm():
+    serve = _load('openbw_serve', OPENBW / 'serve.py')
+    helper_code = (
+        'import os, struct, sys\n'
+        'assert os.environ.get("BWRL_SHM") == "0"\n'
+        'arms = b"tr 28\\n"\n'
+        'hello = struct.pack("<4sIIIq48s64sII", b"PLO1", 4, 6, 768, 1331000, b"v2.0", b"native-test", len(arms), 0)\n'
+        'sys.stdout.buffer.write(hello + arms)\n'
+        'sys.stdout.buffer.flush()\n'
+        'while True:\n'
+        '    head = sys.stdin.buffer.read(48)\n'
+        '    if not head: break\n'
+        '    n, w, h, flags, *_ = struct.unpack("<iiiIqqqq", head)\n'
+        '    assert (w, h, flags) == (128, 128, 0)\n'
+        '    body = sys.stdin.buffer.read(486 * n + 50605)\n'
+        '    assert len(body) == 486 * n + 50605\n'
+        '    sys.stdout.buffer.write(struct.pack("<qqqqff", 7, 0, -1, 0, 0.5, -2.0))\n'
+        '    sys.stdout.buffer.flush()\n'
+    )
+    token = 'c' * 64
+    trace = io.StringIO()
+    s_server, s_client = socket.socketpair()
+    summary_box = {}
+
+    def run_server():
+        try:
+            with s_server:
+                summary_box['result'] = serve.serve_native_connection(
+                    s_server, [sys.executable, '-u', '-c', helper_code], token=token, trace=trace,
+                )
+        except Exception as exc:
+            summary_box['error'] = exc
+
+    worker = threading.Thread(target=run_server)
+    worker.start()
+    try:
+        with s_client:
+            s_client.sendall(b'PTB1' + token.encode('ascii'))
+            fixed = serve.receive_exact(s_client, 144)
+            assert fixed[:4] == b'PLO1'
+            arms_len, = struct.unpack_from('<I', fixed, 136)
+            arms = serve.receive_exact(s_client, arms_len)
+            assert arms == b'tr 28\n'
+
+            n = 4
+            raw = encode_request(synthetic_observation(n))
+            for flags in (2, 14, 30):
+                s_client.sendall(_with_msk1(raw, n=n, flags=flags, records=1))
+                reply = serve.receive_exact(s_client, 40)
+                kind, arg, pos, unit, win, lp = struct.unpack('<qqqqff', reply)
+                assert (kind, arg, pos, unit) == (7, 0, -1, 0)
+                assert win == pytest.approx(0.5)
+                assert lp == pytest.approx(-2.0)
+    finally:
+        worker.join(timeout=5)
+
+    assert 'error' not in summary_box, summary_box.get('error')
+    assert summary_box['result']['steps'] == 3
+    assert '"step": 3' in trace.getvalue()
