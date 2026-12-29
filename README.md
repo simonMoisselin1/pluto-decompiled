@@ -32,6 +32,7 @@ The model can **choose** an action or **score** an action you supply. The fixtur
 | Implement a compatible CPU or GPU engine | [Wire layout, validation and debugging](docs/compatibility.md) |
 | Understand what the evidence supports | [Measured results and limitations](docs/insights.md) |
 | Connect observations from a game | [Feature packing and controller inputs](docs/architecture.md#building-an-observation) |
+| Play against Pluto in OpenBW | [Native OpenBW BWAPI module and inference server](openbw/README.md) |
 
 ## Try it without weights
 
@@ -60,4 +61,4 @@ Expect zero error in the self-test. **This checks the recorded data and reader.*
 
 This independent reconstruction draws on research checkout `57fda3b`, tscmoo's public Pluto release and [hwkim3330's earlier model notes](https://github.com/hwkim3330/pluto-re). The tests and tolerances are independent. The original authors did not supply or certify this source.
 
-The repository covers inference and feature packing. Running a complete bot still requires a game bridge, controller, legal action generation and command execution. Release weights, game binaries and training runs are excluded.
+The repository covers inference, feature packing, and a native [OpenBW BWAPI module + inference server](openbw/README.md). Release weights, game binaries and training runs are excluded.
