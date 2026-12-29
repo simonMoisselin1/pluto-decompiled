@@ -102,17 +102,30 @@ BWAPI orders <- openbw/controller/ <- 40-byte action response  <- PlutoModel
 Several subtle BWAPI-vs-engine mismatches that break policy play are already
 handled in `openbw/controller/`:
 
-- **Stable unit row order:** Keeps publicly observed BWAPI units in a stable
-  policy row order across frames rather than relying on OpenBW's pointer-ordered
-  unit sets (`bwapi_adapter.cpp`).
+- **Stable unit row order:** Ranks newly sighted units by public state and
+  keeps a persistent ordinal across frames rather than relying on OpenBW's
+  pointer-ordered unit sets (`virtual_controller.h`, `bwapi_adapter.cpp`).
+- **Neutral owner ID normalization:** Maps BWAPI's `-1` neutral player ID to
+  Pluto's expected `11` in observations while preserving raw BWAPI IDs for live
+  target checks (`bwapi_owner_normalize.h`).
+- **Spell pseudo-units:** Synthesizes the non-unit rows for **Psionic Storm**
+  and **Nuclear Strike dots** expected by Pluto's unit encoder
+  (`pseudo_unit.cpp`).
 - **5-slot production queue caps:** Masks train actions when all five queue
   slots are occupied (`train_capacity.h`).
 - **Gas workers & cargo bits:** Tracks workers hidden inside refineries and
-  matches Pluto's native CUnit worker cargo bit layout (`gas_worker_tracker.h`,
-  `bwapi_approx_capture.cpp`).
+  matches Pluto's native `CUnit` worker cargo bit layout
+  (`gas_worker_tracker.h`, `bwapi_approx_capture.cpp`).
+- **Production links & build timers:** Reads each observed unit's own build
+  timer and fixes public build-unit / trainee selection links
+  (`bwapi_approx_capture.cpp`, `bwapi_adapter.cpp`).
 - **Cancel disambiguation:** Maps generic Cancel actions cleanly to
   `cancelConstruction`, `cancelMorph`, `cancelAddon`, `cancelResearch`,
   `cancelUpgrade`, or `cancelTrain(-2)` based on unit state (`cancel_action.h`).
+- **Attack-target & transport filtering:** Masks invincible unit types and sole
+  self-targets out of `Attack Unit`, filters `ReturnCargo` per actor, and
+  resolves owning transports for individual `Unload` orders
+  (`attack_target.h`, `bwapi_command_executor.cpp`).
 - **Build & landing support:** Uses a fast build-space check for Terran and
   falls back to OpenBW's `game->canBuildHere(...)` for Zerg (creep) and Protoss
   (pylon power); restricts building landing to visible BWAPI-legal tiles
@@ -120,10 +133,11 @@ handled in `openbw/controller/`:
 - **Creep-aware terrain caching:** Visible creep is encoded in `map_bits`
   (`0x20`), and `--openbw-terrain-cache` refreshes cached mini-tile walkability
   whenever creep changes (`bwapi_approx_game.cpp`).
-- **Combat & history fidelity:** Restores targeted spells, Patrol, Nuclear
-  Strike, `ReturnCargo` per-actor filtering, unit build timers, map-start
-  neutral preservation, supply capacity/usage normalization, unit orientation,
-  Maelstrom state, and retained action intent in the 4-step history.
+- **Combat, globals & history fidelity:** Restores targeted spells, Patrol,
+  Nuclear Strike, map-start neutral preservation, supply capacity/usage
+  normalization, unit orientation, Maelstrom state, and retained action intent
+  across the 4-step history (`bwapi_approx_game.cpp`, `global_features.cpp`,
+  `retained_order.cpp`).
 
 ## Notes and limitations
 
