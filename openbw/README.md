@@ -78,6 +78,53 @@ Optional environment variables read by `FullPluto`:
 | `PLUTO_TRACE_PATH` | `pluto_openbw_trace.log` | Per-game decision and timing trace |
 | `PLUTO_RELEASE_RESIGN` | `0` | Set to `1` to enable release-style `gg` resignation (`win <= -0.9` for 240 frames after frame 5760) |
 
+## Controller architecture (`openbw/controller/`)
+
+`FullPluto` uses a clean-room C++ BWAPI controller with no ML dependencies. It
+communicates with `openbw/serve.py` over loopback TCP using the `PTB1` + `PLO1`
+v4 wire protocol (plus the `MSK1` spatial/target mask footer):
+
+```text
+BWAPI::Game* -> openbw/controller/ -> loopback TCP (v4 + MSK1) -> openbw/serve.py (PyTorch)
+BWAPI orders <- openbw/controller/ <- 40-byte action response  <- PlutoModel
+```
+
+| Layer | Files | Responsibility |
+| --- | --- | --- |
+| **BWAPI capture** | `bwapi_adapter.*`, `bwapi_approx_game.*`, `bwapi_approx_capture.*`, `bwapi_category_capture.*`, `bwapi_owner_normalize.h`, `gas_worker_tracker.h`, `retail_terrain_cache.h` | Reads units, fog/creep/walkability, production queues, worker cargo/refinery state, and legal action/argument masks from `BWAPI::Game*` (plus optional `OpenBwTerrainCache`). |
+| **Feature packing** | `observation_assemble.*`, `unit_category.*`, `unit_continuous.*`, `pseudo_unit.*`, `global_features.*`, `spatial_features.*`, `opening_identity.h` | Packs game state into Pluto's 6 categorical + 109 continuous unit features, 292 globals, 128×128 `map_bits` / `map_static`, and 4-step history. |
+| **Virtual controller & legality** | `virtual_controller.*`, `retained_order.*`, `build_support.*`, `train_capacity.h`, `cancel_action.h`, `attack_target.h`, `untargeted.h`, `action_tables.h` | Tracks virtual selection, control groups, retained action intent, 5-slot production caps, build/land site masks, and cancel/attack/repair eligibility. |
+| **Wire & cadence** | `pluto_wire.*`, `request_builder.*`, `decision_cadence.*` | Enforces the 6-frame decision cadence and serializes/validates v4 + `MSK1` requests and 40-byte responses. |
+| **Command execution** | `command_decode.*`, `bwapi_command_executor.*` | Decodes `(kind, argument, position, unit)` into BWAPI orders (move, attack, build, morph, spells, patrol, nuke, cancel, unload, etc.). |
+
+### BWAPI fidelity & edge cases already handled
+
+Several subtle BWAPI-vs-engine mismatches that break policy play are already
+handled in `openbw/controller/`:
+
+- **Stable unit row order:** Keeps publicly observed BWAPI units in a stable
+  policy row order across frames rather than relying on OpenBW's pointer-ordered
+  unit sets (`bwapi_adapter.cpp`).
+- **5-slot production queue caps:** Masks train actions when all five queue
+  slots are occupied (`train_capacity.h`).
+- **Gas workers & cargo bits:** Tracks workers hidden inside refineries and
+  matches Pluto's native CUnit worker cargo bit layout (`gas_worker_tracker.h`,
+  `bwapi_approx_capture.cpp`).
+- **Cancel disambiguation:** Maps generic Cancel actions cleanly to
+  `cancelConstruction`, `cancelMorph`, `cancelAddon`, `cancelResearch`,
+  `cancelUpgrade`, or `cancelTrain(-2)` based on unit state (`cancel_action.h`).
+- **Build & landing support:** Uses a fast build-space check for Terran and
+  falls back to OpenBW's `game->canBuildHere(...)` for Zerg (creep) and Protoss
+  (pylon power); restricts building landing to visible BWAPI-legal tiles
+  (`build_support.cpp`).
+- **Creep-aware terrain caching:** Visible creep is encoded in `map_bits`
+  (`0x20`), and `--openbw-terrain-cache` refreshes cached mini-tile walkability
+  whenever creep changes (`bwapi_approx_game.cpp`).
+- **Combat & history fidelity:** Restores targeted spells, Patrol, Nuclear
+  Strike, `ReturnCargo` per-actor filtering, unit build timers, map-start
+  neutral preservation, supply capacity/usage normalization, unit orientation,
+  Maelstrom state, and retained action intent in the 4-step history.
+
 ## Notes and limitations
 
 - **Reconstructed controller + FP32 PyTorch model:** This runs the dequantized

@@ -54,10 +54,21 @@ For a first read, start with [the 37-case generator](../pluto_torch/fixtures.py)
 
 The [release header](../references/v2-header.json) lists shapes, deployment features and configuration. The [observation tables](../references/v2-observation-tables.json) contain recovered constants including footprints. Neither file contains the trained parameter arrays.
 
+## OpenBW BWAPI module and server
+
+See [openbw/README.md](../openbw/README.md) for build and launch instructions.
+
+| File | Responsibility | Notes |
+|---|---|---|
+| [openbw/module.cpp](../openbw/module.cpp) | POSIX OpenBW `BWAPI::AIModule` (`FullPluto.so` / `FullPluto.dylib`). | Supports Terran, Zerg and Protoss; speaks `PTB1` + `PLO1` v4 + `MSK1` over loopback TCP. |
+| [openbw/controller/](../openbw/controller/) | Clean-room C++ BWAPI observation capture, virtual selection, legality masks and command execution. | Zero ML dependencies; compiles directly against OpenBW's `BWAPI.h` and `libBWAPILIB`. |
+| [openbw/build.py](../openbw/build.py) | Compiles `openbw/controller/` + `openbw/module.cpp` into `libpluto_openbw.a` and `FullPluto.so`/`.dylib`. | Writes `build-receipt.json`; supports optional `--openbw-terrain-cache`. |
+| [openbw/serve.py](../openbw/serve.py) | Loopback TCP inference server backed by `PlutoModel.from_release`. | Stays alive across sequential games, resetting recurrent state per connection. |
+
 ## Tests by concern
 
 - **Loading and numerics** — [container decoding](../tests/test_weights.py), [generation checks](../tests/test_model_generations.py), [activation rounding](../tests/test_quantization.py).
 - **Features** — [unit rows and effects](../tests/test_unit_features.py), [map and global inputs](../tests/test_map_features.py).
-- **Interfaces** — [wire records](../tests/test_protocol.py), [conditional masks and positions](../tests/test_constraints.py).
+- **Interfaces** — [wire records](../tests/test_protocol.py), [conditional masks and positions](../tests/test_constraints.py), [OpenBW module builder and TCP bridge](../tests/test_openbw_bridge.py).
 
 Use `python3 -m pytest -q -rs` to see which tests require external artifacts. A skipped test provides no evidence for that case.
